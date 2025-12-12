@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rifei Semanal</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f4fc 0%, #ffffff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #1a73e8;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #5f6368;
+            font-size: 1.1rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #1a73e8;
+        }
+
+        .stat-card .label {
+            color: #5f6368;
+            font-size: 0.9rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .number-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #1a73e8;
+            color: white;
+        }
+
+        .number-btn:hover:not(.occupied) {
+            background: #1557b0;
+            transform: scale(1.05);
+        }
+
+        .number-btn.occupied {
+            background: #dc3545;
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal h2 {
+            color: #1a73e8;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-close {
+            float: right;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #5f6368;
+        }
+
+        .modal-close:hover {
+            color: #dc3545;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #1a73e8;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: #1557b0;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 14px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #218838;
+        }
+
+        .qr-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .qr-container canvas {
+            border: 4px solid #1a73e8;
+            border-radius: 12px;
+            padding: 10px;
+            background: white;
+        }
+
+        .pix-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .pix-info p {
+            margin: 5px 0;
+            color: #333;
+        }
+
+        .pix-info strong {
+            color: #1a73e8;
+        }
+
+        .pix-code {
+            word-break: break-all;
+            background: #e8f4fc;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+
+        .copy-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+
+        .copy-btn:hover {
+            background: #1557b0;
+        }
+
+        .selected-number {
+            font-size: 2rem;
+            color: #1a73e8;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .step {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .step.active {
+            background: #1a73e8;
+            color: white;
+        }
+
+        .step.inactive {
+            background: #e0e0e0;
+            color: #5f6368;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-color.available {
+            background: #1a73e8;
+        }
+
+        .legend-color.occupied {
+            background: #dc3545;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .grid {
+                grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+                gap: 6px;
+                padding: 15px;
+            }
+
+            .number-btn {
+                font-size: 0.75rem;
+            }
+
+            .modal {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎟️ Rifei Semanal</h1>
+            <p class="subtitle">Escolha seu número da sorte por apenas R$ 2,00</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="number" id="available-count">1000</div>
+                <div class="label">Disponíveis</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="occupied-count">0</div>
+                <div class="label">Vendidos</div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color available"></div>
+                <span>Disponível</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color occupied"></div>
+                <span>Vendido</span>
+            </div>
+        </div>
+
+        <div class="grid" id="numbers-grid"></div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+
+            <!-- Step 1: Form -->
+            <div id="step1">
+                <div class="step-indicator">
+                    <div class="step active">1</div>
+                    <div class="step inactive">2</div>
+                </div>
+                <div class="selected-number">Número: <span id="selected-number-display"></span></div>
+                <h2>Seus Dados</h2>
+                <form id="user-form" onsubmit="submitForm(event)">
+                    <div class="form-group">
+                        <label for="name">Nome Completo</label>
+                        <input type="text" id="name" name="name" required placeholder="Digite seu nome">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Número de Telefone</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="(00) 00000-0000">
+                    </div>
+                    <button type="submit" class="btn-primary">Gerar QR Code PIX</button>
+                </form>
+            </div>
+
+            <!-- Step 2: QR Code -->
+            <div id="step2" style="display: none;">
+                <div class="step-indicator">
+                    <div class="step inactive">1</div>
+                    <div class="step active">2</div>
+                </div>
+                <div class="selected-number">Número: <span id="selected-number-display2"></span></div>
+                <h2>Pagamento PIX</h2>
+                <div class="qr-container">
+                    <canvas id="qrcode"></canvas>
+                </div>
+                <div class="pix-info">
+                    <p><strong>Valor:</strong> R$ 2,00</p>
+                    <p><strong>Descrição:</strong> <span id="pix-description"></span></p>
+                    <p><strong>Código PIX (Copia e Cola):</strong></p>
+                    <div class="pix-code" id="pix-code"></div>
+                    <button class="copy-btn" onclick="copyPixCode()">📋 Copiar Código</button>
+                </div>
+                <button class="btn-secondary" onclick="confirmPayment()">✅ Confirmar Pagamento</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PIX Configuration
+        const PIX_KEY = 'SUA_CHAVE_AQUI';
+        const PIX_NAME = 'Rifei Semanal';
+        const PIX_CITY = 'SAO PAULO';
+        const PIX_VALUE = '2.00';
+
+        let selectedNumber = null;
+        let currentUserData = null;
+
+        // Load occupied numbers from localStorage
+        function getOccupiedNumbers() {
+            const stored = localStorage.getItem('rifeiSemanal_occupied');
+            return stored ? JSON.parse(stored) : {};
+        }
+
+        // Save occupied numbers to localStorage
+        function saveOccupiedNumbers(occupied) {
+            localStorage.setItem('rifeiSemanal_occupied', JSON.stringify(occupied));
+        }
+
+        // Generate PIX EMV Code
+        function generatePixCode(key, name, city, value, description) {
+            const formatField = (id, value) => {
+                const len = value.length.toString().padStart(2, '0');
+                return id + len + value;
+            };
+
+            // Merchant Account Information (PIX)
+            const gui = formatField('00', 'br.gov.bcb.pix');
+            const pixKey = formatField('01', key);
+            const merchantAccount = formatField('26', gui + pixKey);
+
+            // Transaction Amount
+            const transactionAmount = formatField('54', value);
+
+            // Additional Data Field (description)
+            const txid = formatField('05', description.substring(0, 25).replace(/[^a-zA-Z0-9]/g, ''));
+            const additionalData = formatField('62', txid);
+
+            // Build EMV Code without CRC
+            let emvCode = '';
+            emvCode += formatField('00', '01'); // Payload Format Indicator
+            emvCode += merchantAccount; // Merchant Account
+            emvCode += formatField('52', '0000'); // Merchant Category Code
+            emvCode += formatField('53', '986'); // Transaction Currency (BRL)
+            emvCode += transactionAmount; // Transaction Amount
+            emvCode += formatField('58', 'BR'); // Country Code
+            emvCode += formatField('59', name.substring(0, 25)); // Merchant Name
+            emvCode += formatField('60', city.substring(0, 15)); // Merchant City
+            emvCode += additionalData; // Additional Data
+            emvCode += '6304'; // CRC placeholder
+
+            // Calculate CRC16
+            const crc = crc16(emvCode);
+            emvCode += crc;
+
+            return emvCode;
+        }
+
+        // CRC16 CCITT-FALSE calculation
+        function crc16(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= str.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    if (crc & 0x8000) {
+                        crc = (crc << 1) ^ 0x1021;
+                    } else {
+                        crc <<= 1;
+                    }
+                }
+            }
+            return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        // Initialize the grid
+        function initGrid() {
+            const grid = document.getElementById('numbers-grid');
+            const occupied = getOccupiedNumbers();
+
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 1000; i++) {
+                const numStr = i.toString().padStart(3, '0');
+                const btn = document.createElement('button');
+                btn.className = 'number-btn';
+                btn.textContent = numStr;
+                btn.dataset.number = numStr;
+
+                if (occupied[numStr]) {
+                    btn.classList.add('occupied');
+                    btn.title = `Vendido para: ${occupied[numStr].name}`;
+                } else {
+                    btn.onclick = () => openModal(numStr);
+                }
+
+                grid.appendChild(btn);
+            }
+
+            updateStats();
+        }
+
+        // Update statistics
+        function updateStats() {
+            const occupied = getOccupiedNumbers();
+            const occupiedCount = Object.keys(occupied).length;
+            document.getElementById('occupied-count').textContent = occupiedCount;
+            document.getElementById('available-count').textContent = 1000 - occupiedCount;
+        }
+
+        // Open modal
+        function openModal(number) {
+            selectedNumber = number;
+            document.getElementById('selected-number-display').textContent = number;
+            document.getElementById('selected-number-display2').textContent = number;
+            document.getElementById('step1').style.display = 'block';
+            document.getElementById('step2').style.display = 'none';
+            document.getElementById('user-form').reset();
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            selectedNumber = null;
+            currentUserData = null;
+        }
+
+        // Submit form and generate QR Code
+        function submitForm(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            if (!name || !phone) {
+                alert('Por favor, preencha todos os campos.');
+                return;
+            }
+
+            currentUserData = { name, phone };
+
+            // Generate PIX code
+            const description = `Rifei Semanal - Numero ${selectedNumber}`;
+            const pixCode = generatePixCode(PIX_KEY, PIX_NAME, PIX_CITY, PIX_VALUE, description);
+
+            // Display PIX info
+            document.getElementById('pix-description').textContent = description;
+            document.getElementById('pix-code').textContent = pixCode;
+
+            // Generate QR Code
+            const canvas = document.getElementById('qrcode');
+            QRCode.toCanvas(canvas, pixCode, {
+                width: 200,
+                margin: 2,
+                color: {
+                    dark: '#1a73e8',
+                    light: '#ffffff'
+                }
+            }, function (error) {
+                if (error) console.error(error);
+            });
+
+            // Show step 2
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+        }
+
+        // Copy PIX code to clipboard
+        function copyPixCode() {
+            const pixCode = document.getElementById('pix-code').textContent;
+            navigator.clipboard.writeText(pixCode).then(() => {
+                alert('Código PIX copiado!');
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = pixCode;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('Código PIX copiado!');
+            });
+        }
+
+        // Confirm payment
+        function confirmPayment() {
+            if (!selectedNumber || !currentUserData) return;
+
+            const occupied = getOccupiedNumbers();
+            occupied[selectedNumber] = {
+                name: currentUserData.name,
+                phone: currentUserData.phone,
+                timestamp: new Date().toISOString()
+            };
+
+            saveOccupiedNumbers(occupied);
+
+            // Update the button
+            const btn = document.querySelector(`[data-number="${selectedNumber}"]`);
+            if (btn) {
+                btn.classList.add('occupied');
+                btn.onclick = null;
+                btn.title = `Vendido para: ${currentUserData.name}`;
+            }
+
+            updateStats();
+            closeModal();
+
+            alert(`✅ Número ${selectedNumber} reservado com sucesso para ${currentUserData.name}!`);
+        }
+
+        // Phone mask
+        document.getElementById('phone').addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 11) value = value.slice(0, 11);
+
+            if (value.length > 6) {
+                value = `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
+            } else if (value.length > 2) {
+                value = `(${value.slice(0, 2)}) ${value.slice(2)}`;
+            } else if (value.length > 0) {
+                value = `(${value}`;
+            }
+
+            e.target.value = value;
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('modal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', initGrid);
+    </script>
+</body>
+</html>
